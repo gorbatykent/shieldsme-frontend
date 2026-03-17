@@ -1,0 +1,153 @@
+<template>
+  <q-page padding>
+    <div v-if="incident">
+      <div class="row items-center q-mb-md">
+        <q-btn flat round icon="arrow_back" color="primary" @click="goBack" class="q-mr-sm" />
+        <div class="text-h5 text-weight-bold" :class="$q.dark.isActive ? 'text-white' : 'text-grey-9'">
+          Детали инцидента #{{ incident.id }}
+        </div>
+        <q-space />
+        <q-chip :color="incident.priorityColor" text-color="white" class="text-weight-bold">
+          {{ incident.priority }}
+        </q-chip>
+      </div>
+
+      <div class="row q-col-gutter-md">
+        <!-- Блок основной информации -->
+        <div class="col-12 col-md-8">
+          <q-card flat bordered class="q-mb-md" :class="$q.dark.isActive ? 'bg-grey-10' : ''">
+            <q-card-section>
+              <div class="text-h6 q-mb-md" :class="$q.dark.isActive ? 'text-grey-4' : 'text-grey-8'">
+                Сводка
+              </div>
+              <div class="row q-col-gutter-sm">
+                <div class="col-12 col-sm-6">
+                  <div class="text-caption text-grey">Время обнаружения</div>
+                  <div class="text-body1 text-weight-medium">{{ incident.time }}</div>
+                </div>
+                <div class="col-12 col-sm-6">
+                  <div class="text-caption text-grey">Бизнес-риск</div>
+                  <div class="text-body1 text-weight-medium">{{ incident.businessRisk }}</div>
+                </div>
+                <div class="col-12 mt-md">
+                  <div class="text-caption text-grey">Описание события</div>
+                  <div class="text-body1 text-weight-medium">{{ incident.description }}</div>
+                </div>
+              </div>
+            </q-card-section>
+          </q-card>
+
+          <!-- Имитация логов атаки -->
+          <q-card flat bordered :class="$q.dark.isActive ? 'bg-grey-10' : ''">
+            <q-card-section>
+              <div class="text-h6 q-mb-sm flex items-center" :class="$q.dark.isActive ? 'text-grey-4' : 'text-grey-8'">
+                <q-icon name="code" class="q-mr-sm" /> Payload / Сигнатуры
+              </div>
+              <q-scroll-area style="height: 200px;" class="bg-black text-green-4 q-pa-sm rounded-borders font-monospace text-caption">
+<pre>
+[**] [1:1000001:1] SURICATA STREAM ESTABLISHED [**]
+[Classification: (null)] [Priority: 3]
+{{ incident.time }} 185.15.22.{{ Math.floor(Math.random()*255) }}:43210 -> 192.168.1.10:80
+TCP TTL:64 TOS:0x0 ID:1234 IpLen:20 DgmLen:52
+******S* Seq: 0x1A2B3C4D  Ack: 0x0  Win: 0x2000  TcpLen: 32
+
+GET /admin/config.php?cmd=whoami HTTP/1.1
+Host: target.local
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) Nmap Scripting Engine
+</pre>
+              </q-scroll-area>
+            </q-card-section>
+          </q-card>
+        </div>
+
+        <!-- Панель действий -->
+        <div class="col-12 col-md-4">
+          <q-card flat bordered :class="$q.dark.isActive ? 'bg-grey-10' : ''">
+            <q-card-section class="bg-primary text-white">
+              <div class="text-h6"><q-icon name="gavel" /> Реагирование</div>
+            </q-card-section>
+            
+            <q-card-section>
+              <div class="text-subtitle2 q-mb-sm text-grey">Доступные действия:</div>
+              <div class="column q-gutter-y-sm">
+                <q-btn outline color="warning" icon="lan" label="Изолировать целевой IP" @click="executeAction('Изоляция целевого узла (192.168.1.10)')" />
+                <q-btn unelevated color="negative" icon="block" label="Заблокировать IP атакующего на Firewall" @click="executeAction('Блокировка IP атакующего')" />
+                <q-separator class="q-my-sm" />
+                <q-btn flat class="bg-grey-3 text-grey-9" icon="done_all" label="Пометить как 'Ложное срабатывание'" @click="executeAction('Ложное срабатывание')" />
+              </div>
+            </q-card-section>
+          </q-card>
+        </div>
+      </div>
+    </div>
+    <div v-else class="text-center q-pa-xl">
+      <q-spinner color="primary" size="3em" />
+      <div class="text-grey q-mt-md">Загрузка данных инцидента...</div>
+    </div>
+  </q-page>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { useIncidentsStore, type Incident } from 'stores/incidents-store';
+import { useAuditStore } from 'stores/audit-store';
+import { useAuthStore } from 'stores/auth-store';
+import { useQuasar } from 'quasar';
+
+const route = useRoute();
+const router = useRouter();
+const $q = useQuasar();
+const incidentsStore = useIncidentsStore();
+const auditStore = useAuditStore();
+const authStore = useAuthStore();
+
+const incident = ref<Incident | null>(null);
+
+onMounted(() => {
+  const incidentId = Number(route.params.id);
+  const found = incidentsStore.incidents.find((i) => i.id === incidentId);
+  
+  if (found) {
+    incident.value = found;
+  } else {
+    // Если инцидент не найден (например, уже разрешен), возвращаемся на дашборд
+    $q.notify({ type: 'warning', message: 'Инцидент не найден или уже закрыт.' });
+    void router.push('/');
+  }
+});
+
+function goBack() {
+  void router.push('/');
+}
+
+function executeAction(actionName: string) {
+  if (!incident.value) return;
+
+  // Логируем действие в аудит
+  auditStore.logAction(
+    `Реагирование на Инцидент #${incident.value.id}`,
+    `Применено действие: ${actionName}. Риск: ${incident.value.businessRisk}`,
+    actionName.includes('Ложное') ? 'info' : 'negative',
+    authStore.user?.name
+  );
+
+  // Закрываем инцидент в сторе
+  incidentsStore.resolveIncident(incident.value.id);
+
+  $q.notify({
+    type: 'positive',
+    position: 'top',
+    message: `Действие "${actionName}" применено. Инцидент закрыт.`,
+  });
+
+  // Возвращаемся на дашборд
+  void router.push('/');
+}
+</script>
+
+<style scoped>
+.font-monospace {
+  font-family: 'Courier New', Courier, monospace;
+}
+</style>

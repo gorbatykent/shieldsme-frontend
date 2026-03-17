@@ -1,43 +1,51 @@
 <template>
-  <q-page class="row items-center justify-evenly">
-    <example-component
-      title="Example component"
-      active
-      :todos="todos"
-      :meta="meta"
-    ></example-component>
+  <q-page padding>
+    <div
+      class="text-h5 q-mb-md text-weight-bold"
+      :class="$q.dark.isActive ? 'text-white' : 'text-grey-9'"
+    >
+      Сводка бизнес-рисков
+    </div>
+
+    <div class="row q-col-gutter-md q-mb-lg">
+      <div class="col-12 col-md-4">
+        <StatCard title="Доступность сервисов" value="99.8%" colorTheme="green" />
+      </div>
+
+      <div class="col-12 col-md-4">
+        <StatCard title="Критические угрозы (24ч)" colorTheme="red">
+          {{ store.criticalCount }}
+        </StatCard>
+      </div>
+
+      <div class="col-12 col-md-4">
+        <StatCard title="Проверено узлов сети" value="142" colorTheme="blue" />
+      </div>
+    </div>
+
+    <IncidentsChart />
+    <IncidentsTable />
+
   </q-page>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
-import type { Todo, Meta } from 'components/models';
-import ExampleComponent from 'components/ExampleComponent.vue';
+import { onMounted, onUnmounted } from 'vue';
+import { useQuasar } from 'quasar';
+import { useIncidentsStore } from '../stores/incidents-store';
 
-const todos = ref<Todo[]>([
-  {
-    id: 1,
-    content: 'ct1',
-  },
-  {
-    id: 2,
-    content: 'ct2',
-  },
-  {
-    id: 3,
-    content: 'ct3',
-  },
-  {
-    id: 4,
-    content: 'ct4',
-  },
-  {
-    id: 5,
-    content: 'ct5',
-  },
-]);
+import StatCard from 'components/dashboard/StatCard.vue';
+import IncidentsChart from 'components/dashboard/IncidentsChart.vue';
+import IncidentsTable from 'components/dashboard/IncidentsTable.vue';
 
-const meta = ref<Meta>({
-  totalCount: 1200,
+const $q = useQuasar();
+const store = useIncidentsStore();
+
+onMounted(() => {
+  store.startSimulation();
+});
+
+onUnmounted(() => {
+  store.stopSimulation();
 });
 </script>
