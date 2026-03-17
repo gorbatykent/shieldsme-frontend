@@ -70,10 +70,10 @@ User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) Nmap Scripting Engine
             <q-card-section>
               <div class="text-subtitle2 q-mb-sm text-grey">Доступные действия:</div>
               <div class="column q-gutter-y-sm">
-                <q-btn outline color="warning" icon="lan" label="Изолировать целевой IP" @click="executeAction('Изоляция целевого узла (192.168.1.10)')" />
-                <q-btn unelevated color="negative" icon="block" label="Заблокировать IP атакующего на Firewall" @click="executeAction('Блокировка IP атакующего')" />
+                <q-btn outline color="warning" icon="lan" label="Изолировать целевой IP" :loading="executingAction === 'Изоляция целевого узла (192.168.1.10)'" @click="executeAction('Изоляция целевого узла (192.168.1.10)')" />
+                <q-btn unelevated color="negative" icon="block" label="Заблокировать IP атакующего на Firewall" :loading="executingAction === 'Блокировка IP атакующего'" @click="executeAction('Блокировка IP атакующего')" />
                 <q-separator class="q-my-sm" />
-                <q-btn flat class="bg-grey-3 text-grey-9" icon="done_all" label="Пометить как 'Ложное срабатывание'" @click="executeAction('Ложное срабатывание')" />
+                <q-btn flat class="bg-grey-3 text-grey-9" icon="done_all" label="Пометить как 'Ложное срабатывание'" :loading="executingAction === 'Ложное срабатывание'" @click="executeAction('Ложное срабатывание')" />
               </div>
             </q-card-section>
           </q-card>
@@ -103,6 +103,7 @@ const auditStore = useAuditStore();
 const authStore = useAuthStore();
 
 const incident = ref<Incident | null>(null);
+const executingAction = ref<string | null>(null);
 
 onMounted(() => {
   const incidentId = Number(route.params.id);
@@ -121,8 +122,13 @@ function goBack() {
   void router.push('/');
 }
 
-function executeAction(actionName: string) {
+async function executeAction(actionName: string) {
   if (!incident.value) return;
+
+  executingAction.value = actionName;
+
+  // Имитация процесса выполнения действия (запрос к API/агенту)
+  await new Promise((resolve) => setTimeout(resolve, 1500));
 
   // Логируем действие в аудит
   auditStore.logAction(
@@ -140,6 +146,8 @@ function executeAction(actionName: string) {
     position: 'top',
     message: `Действие "${actionName}" применено. Инцидент закрыт.`,
   });
+
+  executingAction.value = null;
 
   // Возвращаемся на дашборд
   void router.push('/');

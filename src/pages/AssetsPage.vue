@@ -60,26 +60,24 @@
             <q-td key="actions" :props="props">
               <q-btn
                 v-if="props.row.status !== 'Изолирован'"
-                flat
-                round
+                outline
                 dense
                 color="warning"
                 icon="lan"
+                label="Изолировать"
+                class="q-px-sm"
                 @click="isolate(props.row)"
-              >
-                <q-tooltip>Изолировать узел</q-tooltip>
-              </q-btn>
+              />
               <q-btn
                 v-else
-                flat
-                round
+                unelevated
                 dense
                 color="positive"
                 icon="settings_ethernet"
+                label="Восстановить"
+                class="q-px-sm"
                 @click="unblock(props.row)"
-              >
-                <q-tooltip>Восстановить соединение</q-tooltip>
-              </q-btn>
+              />
             </q-td>
           </q-tr>
         </template>

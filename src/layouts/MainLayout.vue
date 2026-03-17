@@ -103,15 +103,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
 import { useQuasar } from 'quasar';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from 'stores/auth-store';
+import { useIncidentsStore } from 'stores/incidents-store';
 
 const $q = useQuasar(); // Инструмент для работы с глобальными фичами (включая тему)
 const leftDrawerOpen = ref(false);
 const authStore = useAuthStore();
 const router = useRouter();
+const incidentsStore = useIncidentsStore();
 
 function toggleLeftDrawer() {
   leftDrawerOpen.value = !leftDrawerOpen.value;
@@ -121,4 +123,13 @@ function logout() {
   authStore.logout();
   void router.push('/login');
 }
+
+onMounted(() => {
+  // Запускаем глобальную симуляцию инцидентов, чтобы они прилетали даже если мы на странице Узлов
+  incidentsStore.startSimulation();
+});
+
+onUnmounted(() => {
+  incidentsStore.stopSimulation();
+});
 </script>

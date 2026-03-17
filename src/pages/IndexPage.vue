@@ -30,7 +30,6 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue';
 import { useQuasar } from 'quasar';
 import { useIncidentsStore } from '../stores/incidents-store';
 
@@ -40,12 +39,4 @@ import IncidentsTable from 'components/dashboard/IncidentsTable.vue';
 
 const $q = useQuasar();
 const store = useIncidentsStore();
-
-onMounted(() => {
-  store.startSimulation();
-});
-
-onUnmounted(() => {
-  store.stopSimulation();
-});
 </script>
