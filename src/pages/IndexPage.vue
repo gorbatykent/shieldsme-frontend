@@ -13,7 +13,7 @@
       </div>
 
       <div class="col-12 col-md-4">
-        <StatCard title="Критические угрозы (24ч)" colorTheme="red">
+        <StatCard title="Критич. и высок. угрозы (24ч)" colorTheme="red">
           {{ store.criticalCount }}
         </StatCard>
       </div>
