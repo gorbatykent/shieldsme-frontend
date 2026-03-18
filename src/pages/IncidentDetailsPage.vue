@@ -29,35 +29,34 @@
                   <div class="text-caption text-grey">Бизнес-риск</div>
                   <div class="text-body1 text-weight-medium">{{ incident.businessRisk }}</div>
                 </div>
-                <div class="col-12 mt-md">
+                <div class="col-12 q-mt-sm">
                   <div class="text-caption text-grey">Описание события</div>
                   <div class="text-body1 text-weight-medium">{{ incident.description }}</div>
+                </div>
+                <div class="col-12 q-mt-sm">
+                  <div class="text-caption text-grey q-mb-xs">Идентификация события (сигнатура IDS/SIEM)</div>
+                  <code
+                    class="text-caption q-pa-sm rounded-borders"
+                    :class="$q.dark.isActive ? 'bg-grey-9 text-green-4' : 'bg-grey-2 text-grey-9'"
+                    style="display: block; font-family: 'Courier New', monospace; word-break: break-all;"
+                  >{{ incident.eventSignature }}</code>
                 </div>
               </div>
             </q-card-section>
           </q-card>
 
-          <!-- Имитация логов атаки -->
+          <!-- Payload / Сигнатуры -->
           <q-card flat bordered :class="$q.dark.isActive ? 'bg-grey-10' : ''">
             <q-card-section>
               <div class="text-h6 q-mb-sm flex items-center" :class="$q.dark.isActive ? 'text-grey-4' : 'text-grey-8'">
-                <q-icon name="code" class="q-mr-sm" /> Payload / Сигнатуры
+                <q-icon name="code" class="q-mr-sm" /> Payload / Сырые данные события
               </div>
-              <q-scroll-area style="height: 200px;" class="bg-black text-green-4 q-pa-sm rounded-borders font-monospace text-caption">
-<pre>
-[**] [1:1000001:1] SURICATA STREAM ESTABLISHED [**]
-[Classification: (null)] [Priority: 3]
-{{ incident.time }} 185.15.22.{{ Math.floor(Math.random()*255) }}:43210 -> 192.168.1.10:80
-TCP TTL:64 TOS:0x0 ID:1234 IpLen:20 DgmLen:52
-******S* Seq: 0x1A2B3C4D  Ack: 0x0  Win: 0x2000  TcpLen: 32
-
-GET /admin/config.php?cmd=whoami HTTP/1.1
-Host: target.local
-User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) Nmap Scripting Engine
-</pre>
+              <q-scroll-area style="height: 220px;" class="bg-black text-green-4 q-pa-sm rounded-borders font-monospace text-caption">
+<pre>{{ incident.payload }}</pre>
               </q-scroll-area>
             </q-card-section>
           </q-card>
+
         </div>
 
         <!-- Панель действий -->
