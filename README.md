@@ -1,43 +1,52 @@
-# ShieldSME (s-hieldsme-frontend)
+# ShieldSME – SIEM Dashboard
 
-A Quasar Project
+Система мониторинга информационной безопасности (SIEM) с красивым фронтендом на Vue.js/Quasar и бэкендом на Python (FastAPI).
 
-## Install the dependencies
+## Требования для среды окружения
+- Node.js & npm 
+- Python 3+ 
+- Установленные пакеты Python: `fastapi`, `uvicorn`, `sqlite3`
+- Права root/sudo для доступа к логам веб-сервера (по умолчанию используется путь `/var/log/nginx/access.log`)
 
+---
+
+## 🚀 Инструкция: Как запустить проект
+
+Чтобы увидеть проект в действии (как в реальном времени генерируются атаки, парсятся логи и отображаются в браузере), необходимо запустить компоненты в следующем порядке:
+
+### Шаг 1. Настройка Frontend
+Установите npm пакеты и запустите Vue/Quasar приложение:
 ```bash
-yarn
-# or
 npm install
+npm run dev
+# или, если установлен globally: quasar dev
 ```
+Фронтенд будет доступен в браузере по адресу `http://localhost:9000`.
 
-### Start the app in development mode (hot-code reloading, error reporting, etc.)
-
+### Шаг 2. Подготовка Backend (Python)
+Рекомендуется создать виртуальное окружение:
 ```bash
-quasar dev
+python3 -m venv venv
+source venv/bin/activate
+pip install fastapi uvicorn
 ```
 
-### Lint the files
-
+### Шаг 3. Запуск API-сервера
+API-сервер берет записанные инциденты из SQLite базы (`siem.db`) и отдает их фронтенду через REST API:
 ```bash
-yarn lint
-# or
-npm run lint
+uvicorn api:app --reload --port 8001
 ```
 
-### Format the files
-
+### Шаг 4. Запуск генератора трафика
+Этот скрипт каждую секунду эмулирует активность и добавляет строки "атак" в конец системного лога:
 ```bash
-yarn format
-# or
-npm run format
+sudo python3 generate_traffic.py
 ```
 
-### Build the app for production
-
+### Шаг 5. Запуск ядра парсера веб-логов
+Парсер в реальном времени (подобно `tail -f`) «слушает» системный лог веб-сервера. Если он находит там SQLi, XSS, RCE или Bruteforce, он моментально записывает их в БД.
 ```bash
-quasar build
+sudo python3 parser.py
 ```
 
-### Customize the configuration
-
-See [Configuring quasar.config.js](https://v2.quasar.dev/quasar-cli-vite/quasar-config-js).
+После этих шагов перейдите на `http://localhost:9000` и наслаждайтесь рабочим дашбордом!
