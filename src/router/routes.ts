@@ -7,6 +7,11 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: false }
   },
   {
+    path: '/register',
+    component: () => import('pages/RegisterPage.vue'),
+    meta: { requiresAuth: false }
+  },
+  {
     path: '/',
     component: () => import('layouts/MainLayout.vue'),
     meta: { requiresAuth: true }, // Все детские маршруты тоже потребуют Auth по логике гварда

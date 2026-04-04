@@ -53,7 +53,14 @@
             <div>
               <q-btn label="Войти в систему" type="submit" color="primary" class="full-width" />
             </div>
-            <div class="text-center q-mt-sm">
+            <div class="text-center q-mt-sm row justify-center q-gutter-x-sm">
+              <q-btn
+                flat
+                label="Регистрация"
+                color="primary"
+                size="sm"
+                @click="router.push('/register')"
+              />
               <q-btn
                 flat
                 label="Забыли пароль?"
@@ -84,9 +91,18 @@ const authStore = useAuthStore();
 const auditStore = useAuditStore();
 
 function onSubmit() {
-  authStore.login(username.value);
-  auditStore.logAction('Вход в систему', 'Успешная авторизация пользователя', 'positive', username.value);
-  void router.push('/');
+  const success = authStore.login(username.value, password.value);
+  if (success) {
+    auditStore.logAction('Вход в систему', 'Успешная авторизация пользователя', 'positive', username.value);
+    void router.push('/');
+  } else {
+    $q.notify({
+      message: 'Неверный логин или пароль',
+      color: 'negative',
+      icon: 'error',
+      position: 'top',
+    });
+  }
 }
 
 function forgotPassword() {

@@ -22,10 +22,10 @@
 
         <q-btn flat no-caps v-if="authStore.isAuthenticated">
           <q-avatar size="sm" color="white" text-color="primary" class="q-mr-sm">
-            {{ authStore.user?.name.charAt(0).toUpperCase() }}
+            {{ authStore.user?.username.charAt(0).toUpperCase() }}
           </q-avatar>
           <div class="column items-start">
-            <span class="text-weight-bold">{{ authStore.user?.name }}</span>
+            <span class="text-weight-bold">{{ authStore.user?.username }}</span>
             <span class="text-caption text-grey-4" style="line-height: 1;">{{ authStore.user?.role }}</span>
           </div>
           <q-menu>

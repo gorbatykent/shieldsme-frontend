@@ -69,8 +69,8 @@
             <q-card-section>
               <div class="text-subtitle2 q-mb-sm text-grey">Доступные действия:</div>
               <div class="column q-gutter-y-sm">
-                <q-btn outline color="warning" icon="lan" label="Изолировать целевой IP" :loading="executingAction === 'Изоляция целевого узла (192.168.1.10)'" @click="executeAction('Изоляция целевого узла (192.168.1.10)')" />
-                <q-btn unelevated color="negative" icon="block" label="Заблокировать IP атакующего на Firewall" :loading="executingAction === 'Блокировка IP атакующего'" @click="executeAction('Блокировка IP атакующего')" />
+                <q-btn outline color="warning" icon="lan" label="Изолировать целевой сервер" :loading="executingAction === 'Изоляция целевого сервера'" @click="executeAction('Изоляция целевого сервера')" />
+                <q-btn unelevated color="negative" icon="block" :label="`Заблокировать IP (${incident.ip})`" :loading="executingAction === 'Блокировка IP'" @click="executeAction('Блокировка IP')" />
                 <q-separator class="q-my-sm" />
                 <q-btn flat class="bg-grey-3 text-grey-9" icon="done_all" label="Пометить как 'Ложное срабатывание'" :loading="executingAction === 'Ложное срабатывание'" @click="executeAction('Ложное срабатывание')" />
               </div>
@@ -90,16 +90,20 @@
 import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useIncidentsStore, type Incident } from 'stores/incidents-store';
+import { useAssetsStore } from 'stores/assets-store';
 import { useAuditStore } from 'stores/audit-store';
 import { useAuthStore } from 'stores/auth-store';
 import { useQuasar } from 'quasar';
+import { useTwoFactorAuth } from 'src/composables/useTwoFactorAuth';
 
 const route = useRoute();
 const router = useRouter();
 const $q = useQuasar();
 const incidentsStore = useIncidentsStore();
+const assetsStore = useAssetsStore();
 const auditStore = useAuditStore();
 const authStore = useAuthStore();
+const { requirePasswordConfirmation } = useTwoFactorAuth();
 
 const incident = ref<Incident | null>(null);
 const executingAction = ref<string | null>(null);
@@ -121,35 +125,42 @@ function goBack() {
   void router.push('/');
 }
 
-async function executeAction(actionName: string) {
-  if (!incident.value) return;
+function executeAction(actionName: string) {
+  requirePasswordConfirmation(async () => {
+    if (!incident.value) return;
 
-  executingAction.value = actionName;
+    executingAction.value = actionName;
 
-  // Имитация процесса выполнения действия (запрос к API/агенту)
-  await new Promise((resolve) => setTimeout(resolve, 1500));
+    // Имитация процесса выполнения действия (запрос к API/агенту)
+    await new Promise((resolve) => setTimeout(resolve, 1500));
 
-  // Логируем действие в аудит
-  auditStore.logAction(
-    `Реагирование на Инцидент #${incident.value.id}`,
-    `Применено действие: ${actionName}. Риск: ${incident.value.businessRisk}`,
-    actionName.includes('Ложное') ? 'info' : 'negative',
-    authStore.user?.name
-  );
+    // Логируем действие в аудит
+    auditStore.logAction(
+      `Реагирование на Инцидент #${incident.value.id}`,
+      `Применено действие: ${actionName}. Риск: ${incident.value.businessRisk}`,
+      actionName.includes('Ложное') ? 'info' : 'negative',
+      authStore.user?.username
+    );
 
-  // Закрываем инцидент в сторе
-  incidentsStore.resolveIncident(incident.value.id);
+    // Если запросили блокировку IP или изоляцию сервера, блокируем его в узлах сети
+    if ((actionName === 'Блокировка IP' || actionName === 'Изоляция целевого сервера') && incident.value.ip) {
+      assetsStore.isolateAsset(incident.value.ip);
+    }
 
-  $q.notify({
-    type: 'positive',
-    position: 'top',
-    message: `Действие "${actionName}" применено. Инцидент закрыт.`,
+    // Закрываем инцидент в сторе
+    incidentsStore.resolveIncident(incident.value.id);
+
+    $q.notify({
+      type: 'positive',
+      position: 'top',
+      message: `Действие "${actionName}" применено. Инцидент закрыт.`,
+    });
+
+    executingAction.value = null;
+
+    // Возвращаемся на дашборд
+    void router.push('/');
   });
-
-  executingAction.value = null;
-
-  // Возвращаемся на дашборд
-  void router.push('/');
 }
 </script>
 

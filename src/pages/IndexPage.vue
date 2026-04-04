@@ -9,7 +9,7 @@
 
     <div class="row q-col-gutter-md q-mb-lg">
       <div class="col-12 col-md-4">
-        <StatCard title="Доступность сервисов" value="99.8%" colorTheme="green" />
+        <StatCard title="Всего инцидентов" :value="store.incidents.length" colorTheme="green" />
       </div>
 
       <div class="col-12 col-md-4">
@@ -19,7 +19,7 @@
       </div>
 
       <div class="col-12 col-md-4">
-        <StatCard title="Проверено узлов сети" value="142" colorTheme="blue" />
+        <StatCard title="Уникальных атакующих (IP)" :value="uniqueIpCount" colorTheme="blue" />
       </div>
     </div>
 
@@ -30,6 +30,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useQuasar } from 'quasar';
 import { useIncidentsStore } from '../stores/incidents-store';
 
@@ -39,4 +40,12 @@ import IncidentsTable from 'components/dashboard/IncidentsTable.vue';
 
 const $q = useQuasar();
 const store = useIncidentsStore();
+
+const uniqueIpCount = computed(() => {
+  const ips = new Set<string>();
+  store.incidents.forEach((incident) => {
+    if (incident.ip) ips.add(incident.ip);
+  });
+  return ips.size;
+});
 </script>

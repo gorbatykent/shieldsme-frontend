@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
+import { useIncidentsStore } from './incidents-store';
 
 export interface Asset {
   id: string;
@@ -12,46 +13,56 @@ export interface Asset {
 }
 
 export const useAssetsStore = defineStore('assets', () => {
-  const assets = ref<Asset[]>([
-    {
-      id: 'a1',
-      ip: '192.168.1.10',
-      mac: '00:1B:44:11:3A:B7',
-      hostname: 'SRV-DB-MAIN',
-      os: 'Ubuntu 22.04 LTS',
-      status: 'Уязвим',
-      lastSeen: new Date().toLocaleString('ru-RU'),
-    },
-    {
-      id: 'a2',
-      ip: '192.168.1.15',
-      mac: '00:1B:44:11:3A:C8',
-      hostname: 'SRV-APP-01',
-      os: 'Ubuntu 22.04 LTS',
-      status: 'Защищен',
-      lastSeen: new Date().toLocaleString('ru-RU'),
-    },
-    {
-      id: 'a3',
-      ip: '192.168.1.42',
-      mac: '00:1B:44:55:6B:D9',
-      hostname: 'HR-LAPTOP-12',
-      os: 'Windows 11',
-      status: 'Защищен',
-      lastSeen: new Date(Date.now() - 86400000).toLocaleString('ru-RU'),
-    },
-    {
-      id: 'a4',
-      ip: '192.168.1.88',
-      mac: '00:1B:44:99:8C:E0',
-      hostname: 'UNKNOWN-DEVICE',
-      os: 'Unknown',
+  const storedIsolated = localStorage.getItem('isolated_assets');
+  const initialIsolated = new Set<string>(storedIsolated ? JSON.parse(storedIsolated) : []);
+
+  const initialAssets: Asset[] = [];
+  initialIsolated.forEach((ip) => {
+    initialAssets.push({
+      id: `node-${ip.replace(/\./g, '-')}`,
+      ip: ip,
+      mac: 'Н/Д',
+      hostname: `Node-${ip.replace(/\./g, '-')}`,
+      os: 'Неизвестно',
       status: 'Изолирован',
-      lastSeen: new Date(Date.now() - 3600000).toLocaleString('ru-RU'),
+      lastSeen: 'С момента изоляции',
+    });
+  });
+
+  const assets = ref<Asset[]>(initialAssets);
+  const isolatedIPs = ref<Set<string>>(initialIsolated);
+
+  const incidentsStore = useIncidentsStore();
+
+  watch(
+    () => incidentsStore.incidents,
+    (newIncidents) => {
+      newIncidents.forEach((inc) => {
+        if (!inc.ip) return;
+        const existing = assets.value.find((a) => a.ip === inc.ip);
+        if (existing) {
+          existing.lastSeen = inc.time;
+          // Убедимся, что статус изолированного сохраняется даже если узел уже был в памяти
+          if (isolatedIPs.value.has(inc.ip)) existing.status = 'Изолирован';
+        } else {
+          assets.value.push({
+            id: `node-${inc.id}`,
+            ip: inc.ip,
+            mac: 'Н/Д',
+            hostname: `Node-${inc.ip.replace(/\./g, '-')}`,
+            os: 'Неизвестно',
+            status: isolatedIPs.value.has(inc.ip) ? 'Изолирован' : 'Уязвим',
+            lastSeen: inc.time,
+          });
+        }
+      });
     },
-  ]);
+    { deep: true, immediate: true },
+  );
 
   function isolateAsset(ip: string) {
+    isolatedIPs.value.add(ip);
+    localStorage.setItem('isolated_assets', JSON.stringify(Array.from(isolatedIPs.value)));
     const asset = assets.value.find((a) => a.ip === ip);
     if (asset) {
       asset.status = 'Изолирован';
@@ -59,9 +70,11 @@ export const useAssetsStore = defineStore('assets', () => {
   }
 
   function unblockAsset(ip: string) {
+    isolatedIPs.value.delete(ip);
+    localStorage.setItem('isolated_assets', JSON.stringify(Array.from(isolatedIPs.value)));
     const asset = assets.value.find((a) => a.ip === ip);
     if (asset) {
-      asset.status = 'Защищен';
+      asset.status = 'Защищен'; // Или 'Уязвим', если хотите
     }
   }
 
